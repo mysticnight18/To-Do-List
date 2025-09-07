@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Glamorous To-Do List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-500 to-yellow-500 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white bg-opacity-95 backdrop-blur-md rounded-3xl shadow-2xl w-full max-w-md overflow-hidden transition-all duration-300 hover:shadow-3xl">
+        <header class="bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white">
+            <h1 class="text-2xl font-bold text-center mb-2">My Glamorous To-Do List</h1>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8985ddcd-a0e7-425e-873b-507dda482fec.png" alt="Vibrant abstract illustration of a checklist with colorful stars and sparkling highlights in a futuristic blue and purple theme, conveying productivity and excitement, digital art style" class="w-full h-24 object-cover rounded-xl opacity-80" />
+        </header>
+        <div class="p-6">
+            <div class="flex mb-4 flex-col space-y-2">
+                <input type="text" id="taskInput" placeholder="Add a fabulous task..." class="flex-1 p-3 rounded-lg border-2 border-gray-200 focus:border-purple-400 focus:outline-none transition-all" />
+                <input type="date" id="taskDate" class="p-3 rounded-lg border-2 border-gray-200 focus:border-purple-400 focus:outline-none transition-all" />
+                <button id="addTaskBtn" class="bg-gradient-to-r from-pink-500 to-red-500 text-white px-4 py-3 rounded-lg hover:from-pink-600 hover:to-red-600 transition-all shadow-lg flex items-center justify-center">
+                    <i class="fas fa-plus mr-2"></i>Add Task
+                </button>
+            </div>
+            <div id="statusFilter" class="flex justify-around mb-4">
+                <button class="filterBtn active bg-blue-500 text-white px-3 py-2 rounded-lg transition-all" data-filter="all">All</button>
+                <button class="filterBtn bg-gray-300 text-gray-700 px-3 py-2 rounded-lg transition-all hover:bg-blue-400 hover:text-white" data-filter="active">Active</button>
+                <button class="filterBtn bg-gray-300 text-gray-700 px-3 py-2 rounded-lg transition-all hover:bg-blue-400 hover:text-white" data-filter="completed">Completed</button>
+            </div>
+            <ul id="taskList" class="space-y-3">
+                <!-- Tasks will be added here -->
+            </ul>
+            <div class="mt-6 text-center">
+                <div class="flex justify-center space-x-2">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/de06c9c8-96ba-4d4f-9a57-05111088d548.png" alt="Playful cartoon rocket ship blasting off with colorful flames, symbolizing motivation and action, in a cartoon style with bright red and orange hues" class="animate-bounce w-10 h-10" />
+                    <p class="text-gray-600 italic">Stay on track and sparkle!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .task-item {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        .task-item.completed {
+            opacity: 0.7;
+            background: linear-gradient(145deg, #e0f7fa, #b2ebf2);
+        }
+        .task-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .task-text {
+            flex: 1;
+            font-size: 18px;
+            color: #333;
+            margin: 0 10px;
+        }
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #999;
+        }
+        .task-date {
+            font-size: 14px;
+            color: #666;
+            margin-block-end: 5px;
+        }
+        .task-date.overdue {
+            color: #f44336;
+            font-weight: bold;
+        }
+        .check-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #ccc;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .check-btn.checked {
+            background: linear-gradient(145deg, #4caf50, #45a049);
+            border-color: #4caf50;
+        }
+        .delete-btn {
+            color: #dc3545;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-left: auto;
+        }
+        .delete-btn:hover {
+            color: #fff;
+            background: #dc3545;
+            border-radius: 50%;
+            padding: 4px;
+        }
+        .filterBtn.active {
+            background: linear-gradient(145deg, #2196f3, #1976d2);
+        }
+    </style>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const taskDate = document.getElementById('taskDate');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const statusFilter = document.getElementById('statusFilter');
+        const taskList = document.getElementById('taskList');
+        const filterBtns = document.querySelectorAll('.filterBtn');
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            const date = new Date(dateString);
+            return date.toLocaleDateString(undefined, options);
+        }
+
+        function isOverdue(dateString) {
+            const today = new Date();
+            const dueDate = new Date(dateString);
+            return dueDate < today;
+        }
+
+        function renderTasks() {
+            taskList.innerHTML = '';
+            tasks.forEach((task, index) => {
+                if (currentFilter === 'active' && task.completed) return;
+                if (currentFilter === 'completed' && !task.completed) return;
+
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                
+                const dateClass = task.dueDate && isOverdue(task.dueDate) && !task.completed ? 'overdue' : '';
+                const dateText = task.dueDate ? formatDate(task.dueDate) : 'No due date';
+                
+                li.innerHTML = `
+                    <div class="task-date ${dateClass}">Due: ${dateText}</div>
+                    <div class="task-header">
+                        <button class="check-btn ${task.completed ? 'checked' : ''}" data-index="${index}">
+                            <i class="fas fa-check text-white"></i>
+                        </button>
+                        <span class="task-text ${task.completed ? 'completed' : ''}">${task.text}</span>
+                        <button class="delete-btn" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+        }
+
+        function addTask() {
+            const text = taskInput.value.trim();
+            const dueDate = taskDate.value;
+            if (text) {
+                tasks.push({ text, dueDate, completed: false });
+                taskInput.value = '';
+                taskDate.value = '';
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function toggleComplete(index) {
+            tasks[index].completed = !tasks[index].completed;
+            saveTasks();
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            saveTasks();
+            renderTasks();
+        }
+
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        let currentFilter = 'all';
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderTasks();
+            });
+        });
+
+        addTaskBtn.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        taskList.addEventListener('click', (e) => {
+            const index = e.target.closest('button').dataset.index;
+            if (e.target.closest('.check-btn')) {
+                toggleComplete(index);
+            } else if (e.target.closest('.delete-btn')) {
+                deleteTask(index);
+            }
+        });
+
+        // Set default date to today if not set
+        if (!taskDate.value) {
+            const today = new Date().toISOString().split('T')[0];
+            taskDate.value = today;
+        }
+
+        renderTasks();
+    </script>
+</body>
+</html>
+</content>
+</create_file>
